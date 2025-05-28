@@ -115,6 +115,7 @@ public class ContestService{
         if(!contestantRepository.exists(contestId, userId)){
             throw new RuntimeException("Contestant not found!");
         }
+        
         contestantRepository.deleteById(contestId, userId);
         return true;
     }
