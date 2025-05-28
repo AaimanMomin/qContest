@@ -3,9 +3,10 @@ package com.crio.qcontest.services;
  import java.util.Collections;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import java.util.stream.Collectors;
-
+import javax.management.RuntimeErrorException;
 import com.crio.qcontest.entities.Contest;
 import com.crio.qcontest.entities.Contestant;
 import com.crio.qcontest.entities.DifficultyLevel;
@@ -40,8 +41,20 @@ public class ContestService{
      * @throws RuntimeException if user is not found or requested questions cannot be fulfilled.
      */
     public Contest createContest(String name, DifficultyLevel level, Long userId, Integer numOfQuestions) {
-        return null;
+        Optional<User> user = userRepository.findById(userId);
+        if(!user.isPresent()){
+            throw new RuntimeException("User with an id: " + userId + " not found!");
+        }
 
+        List<Question> allQuestion = questionRepository.findByDifficultyLevel(level);
+        if(allQuestion.size() < numOfQuestions){
+            throw new RuntimeException("Requested number of questions: " + numOfQuestions + " cannot be fulfilled!");
+        }
+
+        List<Question> selectedQuestions = pickRandomQuestions(allQuestion, numOfQuestions);
+        Contest contest = new Contest(name, level, user.get(), selectedQuestions);
+
+        return contestRepository.save(contest);
     }
 
     // https://www.codespeedy.com/how-to-randomly-select-items-from-a-list-in-java/
@@ -66,7 +79,11 @@ public class ContestService{
      * @return List of contests filtered by difficulty level.
      */
     public List<Contest> listContests(DifficultyLevel level) {
-        return Collections.emptyList();
+        if(level != null){
+            List<Contest> list = contestRepository.findByDifficultyLevel(level);
+            return list;
+            }
+            return contestRepository.findAll();
     }
 
     /**
@@ -77,7 +94,14 @@ public class ContestService{
      * @throws RuntimeException if contest or user is not found.
      */
     public Contestant attendContest(Long contestId, Long userId) {
-        return null;
+        Contest contest = contestRepository.findById(contestId).orElseThrow(() -> new RuntimeException("Contest with an id " + contestId + " not found!"));
+        User user = userRepository.findById(userId).orElseThrow(()-> new RuntimeException("User with an id " + userId + " not found!"));
+        if(contestantRepository.exists(contestId, userId)){
+            throw new RuntimeException("User is already registered for this contest!");
+        }
+        Contestant contestant = new Contestant(user, contest);
+
+        return contestantRepository.save(contestant);
     }
 
     /**
@@ -88,7 +112,11 @@ public class ContestService{
      * @throws RuntimeException if contestant is not found.
      */
     public Boolean withdrawContest(Long contestId, Long userId) {
-        return null;
+        if(!contestantRepository.exists(contestId, userId)){
+            throw new RuntimeException("Contestant not found!");
+        }
+        contestantRepository.deleteById(contestId, userId);
+        return true;
     }
 
     /**
@@ -134,6 +162,10 @@ public class ContestService{
      * @throws RuntimeException if contest is not found.
      */
     public List<Contestant> contestHistory(Long contestId) {
-        return Collections.emptyList();
+        contestRepository.findById(contestId).orElseThrow(() -> new RuntimeException("Contest with an id " + contestId + " not found!"));
+        
+        return contestantRepository.findByContestId(contestId).stream().
+        sorted((c1,c2) -> Integer.compare(c2.getTotalScore(), c1.getTotalScore())).
+        collect(Collectors.toList());
     }  
 }

@@ -23,7 +23,9 @@ public class QuestionService{
      * @return Created Question object.
      */
     public Question createQuestion(String title,DifficultyLevel level, Integer difficultyScore) {
-        return null;
+        Question newQuestion = new Question(title, level, difficultyScore);
+        Question question = questionRepository.save(newQuestion);
+        return question;
     }
 
     /**
@@ -32,6 +34,10 @@ public class QuestionService{
      * @return List of questions filtered by difficulty level.
      */
     public List<Question> listQuestions(DifficultyLevel level) {
-        return Collections.emptyList();
+        if(level != null){
+        List<Question> list = questionRepository.findByDifficultyLevel(level);
+        return list;
+        }
+        return questionRepository.findAll();
     }
 }
