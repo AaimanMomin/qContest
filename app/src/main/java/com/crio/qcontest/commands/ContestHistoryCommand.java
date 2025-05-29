@@ -25,6 +25,7 @@ public class ContestHistoryCommand implements ICommand {
     //         contestant.getTotalScore() + " [" + (tempId++) + "]");
     //     }
     // }
+    
 
     @Override
 public void invoke(List<String> tokens) {
