@@ -11,6 +11,17 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Iterator;
 
+import com.crio.qcontest.commands.CommandInvoker;
+import com.crio.qcontest.commands.AttendContestCommand;
+import com.crio.qcontest.commands.ContestHistoryCommand;
+import com.crio.qcontest.commands.CreateContestCommand;
+import com.crio.qcontest.commands.CreateQuestionCommand;
+import com.crio.qcontest.commands.CreateUserCommand;
+import com.crio.qcontest.commands.ListContestsCommand;
+import com.crio.qcontest.commands.ListQuestionsCommand;
+import com.crio.qcontest.commands.LeaderBoardCommand;
+import com.crio.qcontest.commands.RunContestCommand;
+import com.crio.qcontest.commands.WithdrawContestCommand;
 import com.crio.qcontest.entities.Contest;
 import com.crio.qcontest.entities.Contestant;
 import com.crio.qcontest.entities.DifficultyLevel;
@@ -42,6 +53,34 @@ public class App {
     private final QuestionService questionService = new QuestionService(questionRepository);
     private final ContestService contestService = new ContestService(contestantRepository,contestRepository,questionRepository,userRepository);
 
+    // Initialize commands
+    private final CreateUserCommand createUserCommand = new CreateUserCommand(userService);
+    private final CreateQuestionCommand createQuestionCommand = new CreateQuestionCommand(questionService);
+    private final ListQuestionsCommand  listQuestionCommand = new ListQuestionsCommand(questionService);
+    private final CreateContestCommand createContestCommand = new CreateContestCommand(contestService);
+    private final ListContestsCommand listContestCommand = new ListContestsCommand(contestService);
+    private final AttendContestCommand attendContestCommand = new AttendContestCommand(contestService);
+    private final WithdrawContestCommand withdrawContestCommand = new WithdrawContestCommand(contestService);
+    private final RunContestCommand runContestCommand = new RunContestCommand(contestService);
+    private final ContestHistoryCommand contestHistoryCommand = new ContestHistoryCommand(contestService);
+    private final LeaderBoardCommand leaderBoardCommand = new LeaderBoardCommand(userService);
+
+    // Initialize commandInvoker
+    private final CommandInvoker commandInvoker = new CommandInvoker();
+
+    // Register commands 
+    private void registerCommands(){
+        commandInvoker.register("CREATE_USER",createUserCommand);
+        commandInvoker.register("CREATE_QUESTION",createQuestionCommand);
+        commandInvoker.register("LIST_QUESTIONS",listQuestionCommand);
+        commandInvoker.register("CREATE_CONTEST",createContestCommand);
+        commandInvoker.register("LIST_CONTEST",listContestCommand);
+        commandInvoker.register("ATTEND_CONTEST",attendContestCommand);
+        commandInvoker.register("WITHDRAW_CONTEST",withdrawContestCommand);
+        commandInvoker.register("RUN_CONTESTD",runContestCommand);
+        commandInvoker.register("CONTEST_HISTORY",contestHistoryCommand);
+        commandInvoker.register("LEADERBOARD",leaderBoardCommand);
+    }
 
 
     public static void main(String[] args) {
@@ -74,6 +113,7 @@ public class App {
 
     public void run(List<String> commands){
 
+        registerCommands();
         Iterator<String> it = commands.iterator();
         while(it.hasNext()){
             String line = it.next();
@@ -82,144 +122,109 @@ public class App {
                 }
                 
                 try {
-                List<String> tokens = Arrays.asList(line.split(","));
-                    //Execute Services
-                    switch(tokens.get(0)){
-                        case "CREATE_USER":
-                            CREATE_USER(tokens);
-                        break;
-                        case "CREATE_QUESTION":
-                            CREATE_QUESTION(tokens);
-                        break;
-                        case "LIST_QUESTION":
-                            LIST_QUESTION(tokens);
-                        break;
-                        case "CREATE_CONTEST":
-                            CREATE_CONTEST(tokens);
-                        break;
-                        case "LIST_CONTEST":
-                            LIST_CONTEST(tokens);
-                        break;
-                        case "ATTEND_CONTEST":
-                            ATTEND_CONTEST(tokens);
-                        break;
-                        case "WITHDRAW_CONTEST":
-                            WITHDRAW_CONTEST(tokens);
-                        break;
-                        case "RUN_CONTEST":
-                            RUN_CONTEST(tokens);
-                        break;
-                        case "CONTEST_HISTORY":
-                            CONTEST_HISTORY(tokens);
-                        break;
-                        case "LEADERBOARD":
-                            LEADERBOARD(tokens);
-                        break;
-                        default:
-                            throw new RuntimeException("INVALID_COMMAND");
-                }
+                commandInvoker.invoke(line);
                 } catch (Exception e) {
                     System.out.println("ERROR: " + e.getMessage());
                 }
         }
     }
 
-	// CREATE_USER
-    private void CREATE_USER(List<String> tokens){
-        String userName = tokens.get(1);
-        User user = userService.createUser(userName);
-        System.out.println("User Id: " +user.getId());   
-    }
+	// // CREATE_USER
+    // private void CREATE_USER(List<String> tokens){
+    //     String userName = tokens.get(1);
+    //     User user = userService.createUser(userName);
+    //     System.out.println("User Id: " +user.getId());   
+    // }
 
-	// CREATE_QUESTION
-    private void CREATE_QUESTION(List<String> tokens){
-        String name = tokens.get(1);
-        String level = tokens.get(2);
-        Integer score = Integer.parseInt(tokens.get(3));
-        Question question = questionService.createQuestion(name, DifficultyLevel.valueOf(level),score);
-        System.out.println("Question Id: " +question.getId());   
-    }
+	// // CREATE_QUESTION
+    // private void CREATE_QUESTION(List<String> tokens){
+    //     String name = tokens.get(1);
+    //     String level = tokens.get(2);
+    //     Integer score = Integer.parseInt(tokens.get(3));
+    //     Question question = questionService.createQuestion(name, DifficultyLevel.valueOf(level),score);
+    //     System.out.println("Question Id: " +question.getId());   
+    // }
 
-	// LIST_QUESTION
-    private void LIST_QUESTION(List<String> tokens){
-        List <Question> qList = null;
-        if(tokens.size() == 1){
-            qList = questionService.listQuestions(null);
-        }else if(tokens.size() == 2){
-            String level = tokens.get(1);
-            qList = questionService.listQuestions(DifficultyLevel.valueOf(level));
-        }
-        System.out.println(qList);   
-    }
+	// // LIST_QUESTION
+    // private void LIST_QUESTION(List<String> tokens){
+    //     List <Question> qList = null;
+    //     if(tokens.size() == 1){
+    //         qList = questionService.listQuestions(null);
+    //     }else if(tokens.size() == 2){
+    //         String level = tokens.get(1);
+    //         qList = questionService.listQuestions(DifficultyLevel.valueOf(level));
+    //     }
+    //     System.out.println(qList);   
+    // }
 
-	// CREATE_CONTEST
-    private void CREATE_CONTEST(List<String> tokens){
-        String contestName = tokens.get(1);
-        String level = tokens.get(2);
-        Long userId = Long.valueOf(tokens.get(3));
-        Integer numQuestion = Integer.parseInt(tokens.get(4));
-        Contest contest = contestService.createContest(contestName,DifficultyLevel.valueOf(level), userId,numQuestion);
-        System.out.println("Contest Id: " +contest.getId());
-    }
+	// // CREATE_CONTEST
+    // private void CREATE_CONTEST(List<String> tokens){
+    //     String contestName = tokens.get(1);
+    //     String level = tokens.get(2);
+    //     Long userId = Long.valueOf(tokens.get(3));
+    //     Integer numQuestion = Integer.parseInt(tokens.get(4));
+    //     Contest contest = contestService.createContest(contestName,DifficultyLevel.valueOf(level), userId,numQuestion);
+    //     System.out.println("Contest Id: " +contest.getId());
+    // }
 
-	// LIST_CONTEST
-    private void LIST_CONTEST(List<String> tokens){
-        List <Contest> cList = null;
-        if(tokens.size() == 1){
-            cList = contestService.listContests(null);
-        }else if(tokens.size() == 2){
-            String level = tokens.get(1);
-            cList = contestService.listContests(DifficultyLevel.valueOf(level));            
-        }
-        System.out.println(cList);
-    }
+	// // LIST_CONTEST
+    // private void LIST_CONTEST(List<String> tokens){
+    //     List <Contest> cList = null;
+    //     if(tokens.size() == 1){
+    //         cList = contestService.listContests(null);
+    //     }else if(tokens.size() == 2){
+    //         String level = tokens.get(1);
+    //         cList = contestService.listContests(DifficultyLevel.valueOf(level));            
+    //     }
+    //     System.out.println(cList);
+    // }
 
-	// ATTEND_CONTEST
-    private void ATTEND_CONTEST(List<String> tokens){
-        Long contestId = Long.parseLong(tokens.get(1));
-        Long userId = Long.parseLong(tokens.get(2));
-        Contestant contestant = contestService.attendContest(contestId, userId);
-        System.out.println(contestant);
-    }
+	// // ATTEND_CONTEST
+    // private void ATTEND_CONTEST(List<String> tokens){
+    //     Long contestId = Long.parseLong(tokens.get(1));
+    //     Long userId = Long.parseLong(tokens.get(2));
+    //     Contestant contestant = contestService.attendContest(contestId, userId);
+    //     System.out.println(contestant);
+    // }
 
-	// WITHDRAW_CONTEST
-    private void WITHDRAW_CONTEST(List<String> tokens){
-        Long contestId = Long.parseLong(tokens.get(1));
-        Long userId = Long.parseLong(tokens.get(2));
-        Boolean result = contestService.withdrawContest(contestId, userId);
-        if (result){
-            System.out.println("User with an id "+userId+ "withdrawn from contest with an id "+ contestId);
-        }
-    }
+	// // WITHDRAW_CONTEST
+    // private void WITHDRAW_CONTEST(List<String> tokens){
+    //     Long contestId = Long.parseLong(tokens.get(1));
+    //     Long userId = Long.parseLong(tokens.get(2));
+    //     Boolean result = contestService.withdrawContest(contestId, userId);
+    //     if (result){
+    //         System.out.println("User with an id "+userId+ "withdrawn from contest with an id "+ contestId);
+    //     }
+    // }
 
-    // RUN_CONTEST
-    private void RUN_CONTEST(List<String> tokens){
-        Long contestId = Long.parseLong(tokens.get(1));
-        Long contestCreator = Long.parseLong(tokens.get(2));
-        contestService.runContest(contestId, contestCreator);
-    }
+    // // RUN_CONTEST
+    // private void RUN_CONTEST(List<String> tokens){
+    //     Long contestId = Long.parseLong(tokens.get(1));
+    //     Long contestCreator = Long.parseLong(tokens.get(2));
+    //     contestService.runContest(contestId, contestCreator);
+    // }
 
-    // CONTEST_HISTORY
-    private void CONTEST_HISTORY(List<String> tokens){
-        Long contestId = Long.parseLong(tokens.get(1));
-        List<Contestant> contestants = contestService.contestHistory(contestId);
-        for (Contestant contestant : contestants) {
-            System.out.print(contestant.getUser().getName() + " : " + contestant.getTotalScore() + " [");
-            List<Question> solvedQuestions = contestant.getSolvedQuestions();
-            for (int i = 0; i < solvedQuestions.size(); i++) {
-                System.out.print(solvedQuestions.get(i).getId());
-                if (i < solvedQuestions.size() - 1) {
-                    System.out.print(",");
-                }
-            }
-            System.out.println("]");
-        }
-    }
+    // // CONTEST_HISTORY
+    // private void CONTEST_HISTORY(List<String> tokens){
+    //     Long contestId = Long.parseLong(tokens.get(1));
+    //     List<Contestant> contestants = contestService.contestHistory(contestId);
+    //     for (Contestant contestant : contestants) {
+    //         System.out.print(contestant.getUser().getName() + " : " + contestant.getTotalScore() + " [");
+    //         List<Question> solvedQuestions = contestant.getSolvedQuestions();
+    //         for (int i = 0; i < solvedQuestions.size(); i++) {
+    //             System.out.print(solvedQuestions.get(i).getId());
+    //             if (i < solvedQuestions.size() - 1) {
+    //                 System.out.print(",");
+    //             }
+    //         }
+    //         System.out.println("]");
+    //     }
+    // }
 
-    // LEADERBOARD
-    private void LEADERBOARD(List<String> tokens){
-        String order = tokens.get(1);
-        List<User> uList = userService.showLeaderBoard(order);
-        uList.forEach(user -> System.out.println(user.getName() + " : " + user.getScore()));
-    }
+    // // LEADERBOARD
+    // private void LEADERBOARD(List<String> tokens){
+    //     String order = tokens.get(1);
+    //     List<User> uList = userService.showLeaderBoard(order);
+    //     uList.forEach(user -> System.out.println(user.getName() + " : " + user.getScore()));
+    // }
 }
