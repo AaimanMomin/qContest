@@ -12,7 +12,7 @@ public class AttendContestCommand implements ICommand {
     public AttendContestCommand(ContestService contestService) {
         this.contestService = contestService;
     }
-
+// 
     @Override
     public void invoke(List<String> tokens) {
         Long contestId = Long.parseLong(tokens.get(1));
