@@ -26,7 +26,6 @@ public class ContestHistoryCommand implements ICommand {
     //     }
     // }
     
-
     @Override
 public void invoke(List<String> tokens) {
     Long contestId = Long.parseLong(tokens.get(1));
